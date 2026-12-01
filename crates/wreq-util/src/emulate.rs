@@ -170,7 +170,10 @@ define_enum!(
     OkHttp4_9 => ("okhttp_4.9", okhttp4_9::emulation),
     OkHttp4_10 => ("okhttp_4.10", okhttp4_10::emulation),
     OkHttp4_12 => ("okhttp_4.12", okhttp4_12::emulation),
-    OkHttp5 => ("okhttp_5", okhttp5::emulation)
+    OkHttp5 => ("okhttp_5", okhttp5::emulation),
+
+    // Keep existing profile discriminants stable.
+    Chrome158 => ("chrome_158", v158::emulation),
 
 );
 

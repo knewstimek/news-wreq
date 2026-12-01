@@ -178,6 +178,8 @@ class Profile(Enum):
     Opera130 = auto()
     Opera131 = auto()
 
+    Chrome158 = auto()
+
 
 @final
 class Platform(Enum):
@@ -256,6 +258,7 @@ class Emulation:
     Chrome155: ClassVar[Profile] = Profile.Chrome155
     Chrome156: ClassVar[Profile] = Profile.Chrome156
     Chrome157: ClassVar[Profile] = Profile.Chrome157
+    Chrome158: ClassVar[Profile] = Profile.Chrome158
 
     # Microsoft Edge versions
     Edge101: ClassVar[Profile] = Profile.Edge101

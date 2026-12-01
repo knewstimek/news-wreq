@@ -156,6 +156,9 @@ define_enum!(
     Opera129,
     Opera130,
     Opera131,
+
+    // Keep existing Python integer comparisons stable.
+    Chrome158,
 );
 
 define_enum!(

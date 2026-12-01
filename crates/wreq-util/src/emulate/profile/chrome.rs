@@ -2034,6 +2034,34 @@ mod_generator!(
 );
 
 mod_generator!(
+    v158,
+    v157::build_emulation,
+    header_initializer_chrome157,
+    [
+        (
+            MacOS,
+            r#""Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158""#,
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+        ),
+        (
+            Linux,
+            r#""Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158""#,
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+        ),
+        (
+            Android,
+            r#""Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158""#,
+            "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36"
+        ),
+        (
+            Windows,
+            r#""Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158""#,
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+        )
+    ]
+);
+
+mod_generator!(
     edge143,
     v132::build_emulation,
     header_initializer_with_zstd_priority,

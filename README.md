@@ -34,7 +34,6 @@ cargo metadata --locked --format-version 1
 
 With Python 3.11 or later and maturin installed, build the wheel from the
 workspace root after initializing the BoringSSL submodule.
-An x64 Windows source build also needs CMake, MSVC, NASM, and libclang.
 
 ```sh
 maturin build --locked --release --manifest-path bindings/python/Cargo.toml
@@ -43,6 +42,44 @@ maturin build --locked --release --manifest-path bindings/python/Cargo.toml
 The wheel retains `import wreq` and uses this checkout's `wreq`, `wreq-util`,
 and `btls`. Install the generated wheel from `target/wheels`. The Python
 distribution version carries this fork's local version suffix.
+
+### Windows x64
+
+Use the MSVC C++ build tools and Windows SDK, CMake, and LLVM's libclang.
+The default BoringSSL build uses NASM for x64 assembly. If bindgen cannot
+find libclang, set its search path to the LLVM bin directory that contains
+both clang and libclang.dll.
+
+```powershell
+$env:LIBCLANG_PATH = Split-Path (Get-Command clang.exe).Source
+```
+
+If NASM is unavailable, configure BoringSSL without assembly through a
+temporary CMake toolchain file. From the workspace root in PowerShell:
+
+```powershell
+$toolchain = Join-Path ([IO.Path]::GetTempPath()) ("btls-" + [guid]::NewGuid() + ".cmake")
+$previousToolchain = $env:CMAKE_TOOLCHAIN_FILE
+try {
+    @(
+        'set(OPENSSL_NO_ASM ON CACHE BOOL "" FORCE)'
+        'set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL CACHE STRING "" FORCE)'
+    ) | Set-Content -LiteralPath $toolchain -Encoding Ascii
+    $env:CMAKE_TOOLCHAIN_FILE = $toolchain
+    maturin build --locked --release --manifest-path bindings/python/Cargo.toml
+} finally {
+    $env:CMAKE_TOOLCHAIN_FILE = $previousToolchain
+    Remove-Item -LiteralPath $toolchain
+}
+```
+
+Apply the toolchain on the first CMake configure for this build. If an earlier
+release build already created a CMake cache without it, run
+`cargo clean -p btls-sys --release` before retrying. To run the focused
+Rust TLS tests with the same toolchain, replace the maturin command with
+`cargo test --locked -p wreq-util --features emulation-chromium-pki --lib --test trust_anchors`.
+
+### Linux CI
 
 The [Linux Python wheel workflow](.github/workflows/linux-wheel.yml) builds
 and tests the Linux x86-64 wheel. Download the `wreq-manylinux-x86_64`

@@ -253,6 +253,7 @@ mod tests {
             crate::Profile::Chrome155,
             crate::Profile::Chrome156,
             crate::Profile::Chrome157,
+            crate::Profile::Chrome158,
         ] {
             let native = profile.into_emulation();
             let cloned = native.clone();
@@ -270,6 +271,7 @@ mod tests {
                         | crate::Profile::Chrome155
                         | crate::Profile::Chrome156
                         | crate::Profile::Chrome157
+                        | crate::Profile::Chrome158
                 ) {
                     assert_eq!(decoded, expected);
                 }

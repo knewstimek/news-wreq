@@ -70,6 +70,7 @@ async def test_local_emulation_profiles_build_clients():
         Emulation.Chrome155,
         Emulation.Chrome156,
         Emulation.Chrome157,
+        Emulation.Chrome158,
         Emulation.Firefox152,
         Emulation.Safari26_4,
         Emulation.OkHttp5,
