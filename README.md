@@ -114,3 +114,29 @@ and `sigalgs_list`. For TLS 1.3 cipher ordering, pass
 `tls13_cipher_list` with `wreq.Tls13Cipher` values. The upstream Python
 binding's AES hardware overrides and `preserve_tls13_cipher_list` are
 unavailable in this workspace's TLS API.
+
+## C library
+
+`bindings/c` builds `wreq_c.dll` (`libwreq_c.so` on Linux) so C, C++ and C#
+programs can send requests with wreq's browser emulation. Four functions,
+declared in [`bindings/c/wreq.h`](bindings/c/wreq.h), take and return UTF-8
+JSON:
+
+| Function | Purpose |
+| --- | --- |
+| `wreq_client_new(options)` | Client for `{"profile", "platform", "timeout_ms", "redirects"}`; names are wreq-util's serde names such as `chrome_157` and `windows` |
+| `wreq_client_request(client, request)` | `{"method", "url", "headers": [[name, value]], "body": base64}` to `{"status", "url", "headers", "body": base64}` or `{"error"}` |
+| `wreq_string_free(value)` | Frees a request result |
+| `wreq_client_free(client)` | Frees a client |
+
+The client keeps no cookies; callers send them as headers. Requests on one
+client run one at a time.
+
+```sh
+cargo build --locked --release -p wreq-c
+cargo test --locked --release -p wreq-c
+```
+
+On Windows set `LIBCLANG_PATH` and, without NASM, the same no-assembly CMake
+toolchain file as for the Python wheel. Keep that file at one path: the
+BoringSSL CMake cache refers to it on later builds.

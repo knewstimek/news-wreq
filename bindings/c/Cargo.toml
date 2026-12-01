@@ -1,0 +1,21 @@
+[package]
+name = "wreq-c"
+version = "0.1.0"
+description = "C ABI for wreq: browser-emulating HTTP requests as JSON in and out"
+license = "Apache-2.0"
+publish = false
+edition = "2021"
+rust-version = "1.85"
+
+[lib]
+name = "wreq_c"
+crate-type = ["cdylib"]
+doctest = false
+
+[dependencies]
+wreq = { path = "../../crates/wreq" }
+wreq-util = { path = "../../crates/wreq-util", features = ["emulation-serde"] }
+tokio = { version = "1.52.1", default-features = false, features = ["rt"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"

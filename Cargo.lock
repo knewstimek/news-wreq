@@ -4316,6 +4316,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "wreq-c"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "serde",
+ "serde_json",
+ "tokio",
+ "wreq",
+ "wreq-util",
+]
+
+[[package]]
 name = "wreq-python"
 version = "0.13.0"
 dependencies = [
