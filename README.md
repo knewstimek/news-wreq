@@ -11,6 +11,29 @@ responsibility for reviewing, testing, and supporting the changes we ship,
 including AI-assisted work. When we contribute upstream, we follow that
 project's contribution guidelines.
 
+## Browser profile platforms
+
+Rust and Python profiles are intended for use on Windows, macOS, and Linux
+hosts. The emulation platform controls the User-Agent and Client Hints
+independently of the host. For example, a client running on Ubuntu can select
+either the Linux or Windows profile.
+
+Chrome 158 provides presets for Windows, macOS, desktop Linux (including
+Ubuntu), and Android. Use Rust `Profile::Chrome158` or Python
+`Emulation.Chrome158` with the desired platform. In Python, for example:
+
+```python
+from wreq.emulation import Emulation, Platform
+
+profile = Emulation(profile=Emulation.Chrome158, platform=Platform.Linux)
+```
+
+When updating a Chrome profile, carry forward the existing desktop and
+Android presets, verify the headers for each supported platform, and record
+the operating systems on which native builds and browser comparisons were
+actually verified. The Linux wheel workflow below provides a Linux x86-64
+artifact. Building a wheel for another host uses the source-build steps.
+
 ## Source revisions
 
 | Component | Upstream commit |
