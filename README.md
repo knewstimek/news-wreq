@@ -130,7 +130,9 @@ JSON:
 | `wreq_client_free(client)` | Frees a client |
 
 The client keeps no cookies; callers send them as headers. Requests on one
-client run one at a time.
+client run one at a time. Set `retries: false` to disable automatic request
+replays, and `max_response_bytes` to a positive byte limit enforced while
+streaming the response. Omitting these options retains the existing defaults.
 
 ```sh
 cargo build --locked --release -p wreq-c

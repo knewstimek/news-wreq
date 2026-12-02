@@ -10,7 +10,9 @@ typedef struct WreqClient WreqClient;
 
 /* Options, all optional: {"profile": "chrome_157", "platform": "windows", "timeout_ms": 30000,
    "redirects": true}. Profile and platform names are wreq-util's serde names. The client keeps no cookies:
-   send them as headers. Returns NULL when the options are invalid. */
+   send them as headers. Set retries=false to disable automatic replays and max_response_bytes
+   to a positive byte limit (enforced while streaming). Omit these to retain defaults.
+   Returns NULL when the options are invalid. */
 WreqClient *wreq_client_new(const char *options);
 
 /* Request: {"method": "GET", "url": "https://...", "headers": [["name", "value"], ...], "body": "<base64>"}.

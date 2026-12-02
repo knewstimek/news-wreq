@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
+use futures_util::StreamExt;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use wreq::header::{HeaderName, HeaderValue};
@@ -19,6 +20,7 @@ use wreq_util::{Emulation, Platform, Profile};
 pub struct WreqClient {
     client: wreq::Client,
     runtime: Mutex<tokio::runtime::Runtime>,
+    max_response_bytes: Option<usize>,
 }
 
 #[derive(Deserialize, Default)]
@@ -28,6 +30,8 @@ struct Options {
     platform: Option<Platform>,
     timeout_ms: Option<u64>,
     redirects: Option<bool>,
+    retries: Option<bool>,
+    max_response_bytes: Option<usize>,
 }
 
 #[derive(Deserialize)]
@@ -57,6 +61,9 @@ fn build(options: &str) -> Result<WreqClient, String> {
     } else {
         serde_json::from_str(options).map_err(|e| e.to_string())?
     };
+    if matches!(options.max_response_bytes, Some(0)) {
+        return Err("max_response_bytes must be positive".to_string());
+    }
     let emulation = Emulation::builder()
         .profile(options.profile.unwrap_or_default())
         .platform(options.platform.unwrap_or(Platform::Windows))
@@ -64,15 +71,18 @@ fn build(options: &str) -> Result<WreqClient, String> {
     let mut builder = wreq::Client::builder()
         .emulation(emulation)
         .redirect(if options.redirects.unwrap_or(true) { Policy::default() } else { Policy::none() });
+    if options.retries == Some(false) {
+        builder = builder.retry(wreq::retry::Policy::never());
+    }
     if let Some(timeout) = options.timeout_ms {
         builder = builder.timeout(Duration::from_millis(timeout));
     }
     let client = builder.build().map_err(|e| e.to_string())?;
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
-    Ok(WreqClient { client, runtime: Mutex::new(runtime) })
+    Ok(WreqClient { client, runtime: Mutex::new(runtime), max_response_bytes: options.max_response_bytes })
 }
 
-async fn send(client: &wreq::Client, request: Request) -> Result<Value, String> {
+async fn send(client: &wreq::Client, request: Request, max_response_bytes: Option<usize>) -> Result<Value, String> {
     let method = Method::from_bytes(request.method.as_bytes()).map_err(|e| e.to_string())?;
     let mut builder = client.request(method, request.url.as_str());
     for (name, value) in &request.headers {
@@ -91,7 +101,24 @@ async fn send(client: &wreq::Client, request: Request) -> Result<Value, String> 
         .iter()
         .map(|(name, value)| (name.as_str().to_string(), String::from_utf8_lossy(value.as_bytes()).into_owned()))
         .collect();
-    let body = response.bytes().await.map_err(|e| e.to_string())?;
+    let body = if let Some(limit) = max_response_bytes {
+        if response.content_length().is_some_and(|size| size > limit as u64) {
+            return Err("response body exceeds configured limit".to_string());
+        }
+        let stream = response.bytes_stream();
+        futures_util::pin_mut!(stream);
+        let mut body = Vec::new();
+        while let Some(chunk) = stream.next().await {
+            let chunk = chunk.map_err(|e| e.to_string())?;
+            if chunk.len() > limit.saturating_sub(body.len()) {
+                return Err("response body exceeds configured limit".to_string());
+            }
+            body.extend_from_slice(&chunk);
+        }
+        body
+    } else {
+        response.bytes().await.map_err(|e| e.to_string())?.to_vec()
+    };
     Ok(json!({ "status": status, "url": url, "headers": headers, "body": STANDARD.encode(body) }))
 }
 
@@ -124,7 +151,7 @@ pub unsafe extern "C" fn wreq_client_request(client: *mut WreqClient, request: *
     let result = catch_unwind(AssertUnwindSafe(|| {
         let request: Request = serde_json::from_str(request).map_err(|e| e.to_string())?;
         let runtime = client.runtime.lock().map_err(|_| "client runtime poisoned".to_string())?;
-        runtime.block_on(send(&client.client, request))
+        runtime.block_on(send(&client.client, request, client.max_response_bytes))
     }));
     owned(match result {
         Ok(Ok(response)) => response,
@@ -164,6 +191,28 @@ mod tests {
         assert!(build(r#"{"profile": "no_such_browser"}"#).is_err());
         assert!(build("").is_ok());
         assert!(build(r#"{"profile": "chrome_157", "platform": "windows", "redirects": false}"#).is_ok());
+    }
+
+    #[test]
+    fn bounds_streamed_bodies_without_content_length() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            let mut request = [0; 4096];
+            let _ = socket.read(&mut request);
+            let _ = socket.write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n5\r\nhello\r\n0\r\n\r\n");
+        });
+        let client = build(r#"{"retries":false,"redirects":false,"timeout_ms":1000,"max_response_bytes":4}"#).unwrap();
+        let request = Request { method: "GET".into(), url: format!("http://{address}/"),
+                                headers: vec![], body: None };
+        let result = client.runtime.lock().unwrap().block_on(
+            send(&client.client, request, client.max_response_bytes));
+        assert_eq!(result.unwrap_err(), "response body exceeds configured limit");
+        server.join().unwrap();
+        assert!(build(r#"{"max_response_bytes":0}"#).is_err());
     }
 
     #[test]
