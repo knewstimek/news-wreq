@@ -13,7 +13,7 @@ crate-type = ["cdylib"]
 doctest = false
 
 [dependencies]
-wreq = { path = "../../crates/wreq", features = ["stream"] }
+wreq = { path = "../../crates/wreq", features = ["stream", "socks"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 wreq-util = { path = "../../crates/wreq-util", features = ["emulation-serde"] }
 tokio = { version = "1.52.1", default-features = false, features = ["rt"] }

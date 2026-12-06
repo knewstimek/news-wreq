@@ -32,6 +32,7 @@ struct Options {
     redirects: Option<bool>,
     retries: Option<bool>,
     max_response_bytes: Option<usize>,
+    proxy: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -76,6 +77,9 @@ fn build(options: &str) -> Result<WreqClient, String> {
     }
     if let Some(timeout) = options.timeout_ms {
         builder = builder.timeout(Duration::from_millis(timeout));
+    }
+    if let Some(proxy) = options.proxy.as_deref().filter(|proxy| !proxy.is_empty()) {
+        builder = builder.proxy(wreq::Proxy::all(proxy).map_err(|e| e.to_string())?);
     }
     let client = builder.build().map_err(|e| e.to_string())?;
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
@@ -123,7 +127,7 @@ async fn send(client: &wreq::Client, request: Request, max_response_bytes: Optio
 }
 
 /// Creates a client from JSON options (all optional): {"profile": "chrome_157", "platform": "windows",
-/// "timeout_ms": 30000, "redirects": true}. Cookies are the caller's: send them as headers. Returns null when the
+/// "timeout_ms": 30000, "redirects": true, "proxy": "socks5h://user:pass@host:1080"}. Cookies are the caller's: send them as headers. Returns null when the
 /// options are invalid.
 ///
 /// # Safety
@@ -191,6 +195,13 @@ mod tests {
         assert!(build(r#"{"profile": "no_such_browser"}"#).is_err());
         assert!(build("").is_ok());
         assert!(build(r#"{"profile": "chrome_157", "platform": "windows", "redirects": false}"#).is_ok());
+    }
+
+    #[test]
+    fn takes_a_socks_proxy_and_rejects_a_bad_one() {
+        assert!(build(r#"{"proxy": "socks5h://user:pass@127.0.0.1:1080"}"#).is_ok());
+        assert!(build(r#"{"proxy": ""}"#).is_ok());
+        assert!(build(r#"{"proxy": "not a url"}"#).is_err());
     }
 
     #[test]
